@@ -57,7 +57,10 @@ class AwsS3Connector(BaseConnector):
         try:
             self._python_version = int(sys.version_info[0])
         except:
-            return self.set_status(phantom.APP_ERROR, "Error occurred while fetching the Phantom server's Python major version")
+            return self.set_status(
+                phantom.APP_ERROR,
+                "Error occurred while fetching the Phantom server's Python major version",
+            )
 
         self._state = self.load_state()
 
@@ -121,7 +124,9 @@ class AwsS3Connector(BaseConnector):
             if input_str and (self._python_version == 2 or always_encode):
                 input_str = UnicodeDammit(input_str).unicode_markup.encode("utf-8")
         except:
-            self.debug_print("Error occurred while handling python 2to3 compatibility for the input string")
+            self.debug_print(
+                "Error occurred while handling python 2to3 compatibility for the input string"
+            )
 
         return input_str
 
@@ -161,16 +166,25 @@ class AwsS3Connector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, S3_VALIDATE_INTEGER.format(param=key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, S3_VALIDATE_INTEGER.format(param=key)
+                    ), None
 
                 parameter = int(parameter)
             except:
-                return action_result.set_status(phantom.APP_ERROR, S3_VALIDATE_INTEGER.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, S3_VALIDATE_INTEGER.format(param=key)
+                ), None
 
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, f"Please provide a valid non-negative integer value in the {key}"), None
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Please provide a valid non-negative integer value in the {key}",
+                ), None
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, S3_ERROR_INVALID_PARAM.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, S3_ERROR_INVALID_PARAM.format(param=key)
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -193,7 +207,9 @@ class AwsS3Connector(BaseConnector):
 
                 self.save_progress("Using temporary assume role credentials for action")
             except Exception as e:
-                return action_result.set_status(phantom.APP_ERROR, f"Failed to get temporary credentials:{e}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Failed to get temporary credentials:{e}"
+                )
 
         try:
             if self._access_key and self._secret_key:
@@ -215,7 +231,9 @@ class AwsS3Connector(BaseConnector):
 
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Could not create boto3 client: {error_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Could not create boto3 client: {error_message}"
+            )
 
         return phantom.APP_SUCCESS
 
@@ -247,13 +265,20 @@ class AwsS3Connector(BaseConnector):
         try:
             boto_func = getattr(self._client, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), None
+            )
 
         try:
             resp_json = boto_func(**kwargs)
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, "boto3 call to S3 failed", error_message), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, "boto3 call to S3 failed", error_message
+                ),
+                None,
+            )
 
         return phantom.APP_SUCCESS, self._sanatize_dates(resp_json)
 
@@ -263,7 +288,10 @@ class AwsS3Connector(BaseConnector):
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, f"Could not decode JSON object from given tag dictionary: {error_message}")
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Could not decode JSON object from given tag dictionary: {error_message}",
+                )
             )
 
         tag_dicts = []
@@ -278,13 +306,20 @@ class AwsS3Connector(BaseConnector):
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, f"Could not decode JSON object from given grant dictionary: {error_message}")
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Could not decode JSON object from given grant dictionary: {error_message}",
+                )
             )
 
         grants_list = []
         for k, v in six.iteritems(grants):
             if v not in S3_PERMISSIONS_LIST:
-                return RetVal(action_result.set_status(phantom.APP_ERROR, f"Given permission, {v}, is invalid"))
+                return RetVal(
+                    action_result.set_status(
+                        phantom.APP_ERROR, f"Given permission, {v}, is invalid"
+                    )
+                )
             grants_list.append({"Grantee": {"Type": "CanonicalUser", "ID": k}, "Permission": v})
 
         grant_dict = {"Grants": grants_list, "Owner": {"ID": owner}}
@@ -337,7 +372,9 @@ class AwsS3Connector(BaseConnector):
         for endpoint in S3_BUCKET_INFO_LIST:
             found = True
 
-            ret_val, resp_json = self._make_boto_call(action_result, f"get_bucket_{endpoint.lower()}", Bucket=param.get("bucket"))
+            ret_val, resp_json = self._make_boto_call(
+                action_result, f"get_bucket_{endpoint.lower()}", Bucket=param.get("bucket")
+            )
 
             if phantom.is_fail(ret_val):
                 if S3_BAD_BUCKET_MESSAGE in action_result.get_message():
@@ -347,7 +384,11 @@ class AwsS3Connector(BaseConnector):
                     found = False
 
             if len(resp_json) == 1 and "ResponseMetadata" in resp_json:
-                resp_json = {"Message": "{} does not appear to be configured for this bucket".format(endpoint.replace("_", " "))}
+                resp_json = {
+                    "Message": "{} does not appear to be configured for this bucket".format(
+                        endpoint.replace("_", " ")
+                    )
+                }
                 found = False
 
             result_json[endpoint.replace("_", "")] = resp_json
@@ -374,7 +415,12 @@ class AwsS3Connector(BaseConnector):
 
         location = {"LocationConstraint": S3_REGION_DICT[self.get_config()["region"]]}
 
-        ret_val, resp_json = self._make_boto_call(action_result, "create_bucket", Bucket=param.get("bucket"), CreateBucketConfiguration=location)
+        ret_val, resp_json = self._make_boto_call(
+            action_result,
+            "create_bucket",
+            Bucket=param.get("bucket"),
+            CreateBucketConfiguration=location,
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
@@ -401,7 +447,10 @@ class AwsS3Connector(BaseConnector):
                 return ret_val
 
             ret_val, resp_json = self._make_boto_call(
-                action_result, "put_bucket_tagging", Bucket=param.get("bucket"), Tagging={"TagSet": tag_dicts}
+                action_result,
+                "put_bucket_tagging",
+                Bucket=param.get("bucket"),
+                Tagging={"TagSet": tag_dicts},
             )
 
             if phantom.is_fail(ret_val):
@@ -412,15 +461,22 @@ class AwsS3Connector(BaseConnector):
         if "grants" in param:
             is_grants = True
             if "owner" not in param:
-                return action_result.set_status(phantom.APP_ERROR, "No owner provided with grants parameter")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "No owner provided with grants parameter"
+                )
 
-            ret_val, grant_dict = self._get_grant_dict(action_result, param.get("grants"), param.get("owner"))
+            ret_val, grant_dict = self._get_grant_dict(
+                action_result, param.get("grants"), param.get("owner")
+            )
 
             if phantom.is_fail(ret_val):
                 return ret_val
 
             ret_val, resp_json = self._make_boto_call(
-                action_result, "put_bucket_acl", Bucket=param.get("bucket"), AccessControlPolicy=grant_dict
+                action_result,
+                "put_bucket_acl",
+                Bucket=param.get("bucket"),
+                AccessControlPolicy=grant_dict,
             )
 
             if phantom.is_fail(ret_val):
@@ -431,7 +487,9 @@ class AwsS3Connector(BaseConnector):
         if "encryption" in param:
             is_encryption = True
             if param.get("encryption") == "NONE":
-                ret_val, resp_json = self._make_boto_call(action_result, "delete_bucket_encryption", Bucket=param.get("bucket"))
+                ret_val, resp_json = self._make_boto_call(
+                    action_result, "delete_bucket_encryption", Bucket=param.get("bucket")
+                )
 
             else:
                 if param.get("encryption") == "AES256":
@@ -439,17 +497,26 @@ class AwsS3Connector(BaseConnector):
 
                 elif param.get("encryption") == "AWS:KMS":
                     if "kms_key" not in param:
-                        return action_result.set_status(phantom.APP_ERROR, "Encryption set to AWS:KMS, but no KMS Key provided.")
-                    encrypt_config = {"SSEAlgorithm": "aws:kms", "KMSMasterKeyID": param.get("kms_key")}
+                        return action_result.set_status(
+                            phantom.APP_ERROR, "Encryption set to AWS:KMS, but no KMS Key provided."
+                        )
+                    encrypt_config = {
+                        "SSEAlgorithm": "aws:kms",
+                        "KMSMasterKeyID": param.get("kms_key"),
+                    }
 
                 else:
-                    return action_result.set_status(phantom.APP_ERROR, "Invalid encryption parameter")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Invalid encryption parameter"
+                    )
 
                 ret_val, resp_json = self._make_boto_call(
                     action_result,
                     "put_bucket_encryption",
                     Bucket=param.get("bucket"),
-                    ServerSideEncryptionConfiguration={"Rules": [{"ApplyServerSideEncryptionByDefault": encrypt_config}]},
+                    ServerSideEncryptionConfiguration={
+                        "Rules": [{"ApplyServerSideEncryptionByDefault": encrypt_config}]
+                    },
                 )
 
             if phantom.is_fail(ret_val):
@@ -459,7 +526,10 @@ class AwsS3Connector(BaseConnector):
 
         if is_tags or is_grants or is_encryption:
             return action_result.set_status(phantom.APP_SUCCESS, "Successfully updated bucket")
-        return action_result.set_status(phantom.APP_ERROR, "Please provide at least one of these parameters: 'tags', 'grants', 'encryption'")
+        return action_result.set_status(
+            phantom.APP_ERROR,
+            "Please provide at least one of these parameters: 'tags', 'grants', 'encryption'",
+        )
 
     def _handle_delete_bucket(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -468,7 +538,9 @@ class AwsS3Connector(BaseConnector):
         if not self._create_client(action_result, param):
             return action_result.get_status()
 
-        ret_val, resp_json = self._make_boto_call(action_result, "delete_bucket", Bucket=param.get("bucket"))
+        ret_val, resp_json = self._make_boto_call(
+            action_result, "delete_bucket", Bucket=param.get("bucket")
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
@@ -547,14 +619,18 @@ class AwsS3Connector(BaseConnector):
         if not self._create_client(action_result, param):
             return action_result.get_status()
 
-        ret_val, resp_json = self._make_boto_call(action_result, "get_object_tagging", Bucket=param.get("bucket"), Key=param.get("key"))
+        ret_val, resp_json = self._make_boto_call(
+            action_result, "get_object_tagging", Bucket=param.get("bucket"), Key=param.get("key")
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
 
         result_json = {"Tagging": resp_json}
 
-        ret_val, resp_json = self._make_boto_call(action_result, "get_object_acl", Bucket=param.get("bucket"), Key=param.get("key"))
+        ret_val, resp_json = self._make_boto_call(
+            action_result, "get_object_acl", Bucket=param.get("bucket"), Key=param.get("key")
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
@@ -562,7 +638,9 @@ class AwsS3Connector(BaseConnector):
         result_json["ACL"] = resp_json
 
         if param.get("download_file"):
-            ret_val, resp_json = self._make_boto_call(action_result, "get_object", Bucket=param.get("bucket"), Key=param.get("key"))
+            ret_val, resp_json = self._make_boto_call(
+                action_result, "get_object", Bucket=param.get("bucket"), Key=param.get("key")
+            )
 
             if phantom.is_fail(ret_val):
                 return ret_val
@@ -570,7 +648,9 @@ class AwsS3Connector(BaseConnector):
             try:
                 file_data = resp_json.pop("Body").read()
             except:
-                return action_result.set_status(phantom.APP_ERROR, "Could not retrieve object body from boto response")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Could not retrieve object body from boto response"
+                )
 
             if hasattr(Vault, "get_vault_tmp_dir"):
                 vault_path = Vault.get_vault_tmp_dir()
@@ -584,14 +664,21 @@ class AwsS3Connector(BaseConnector):
             os.close(file_desc)
 
             try:
-                vault_ret = Vault.add_attachment(file_path, self.get_container_id(), os.path.basename(param.get("key")))
+                vault_ret = Vault.add_attachment(
+                    file_path, self.get_container_id(), os.path.basename(param.get("key"))
+                )
             except Exception as e:
                 error_message = self._get_error_message_from_exception(e)
-                return action_result.set_status(phantom.APP_ERROR, f"Could not save file to vault: {error_message}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Could not save file to vault: {error_message}"
+                )
 
             if not vault_ret.get("succeeded"):
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Could not save file to vault: {}".format(vault_ret.get("message", "Unknown Error"))
+                    phantom.APP_ERROR,
+                    "Could not save file to vault: {}".format(
+                        vault_ret.get("message", "Unknown Error")
+                    ),
                 )
 
             vault_id = vault_ret[phantom.APP_JSON_HASH]
@@ -621,7 +708,11 @@ class AwsS3Connector(BaseConnector):
                 return ret_val
 
             ret_val, resp_json = self._make_boto_call(
-                action_result, "put_object_tagging", Bucket=param.get("bucket"), Key=param.get("key"), Tagging={"TagSet": tag_dicts}
+                action_result,
+                "put_object_tagging",
+                Bucket=param.get("bucket"),
+                Key=param.get("key"),
+                Tagging={"TagSet": tag_dicts},
             )
 
             if phantom.is_fail(ret_val):
@@ -632,15 +723,23 @@ class AwsS3Connector(BaseConnector):
         if "grants" in param:
             is_grants = True
             if "owner" not in param:
-                return action_result.set_status(phantom.APP_ERROR, "No owner provided with grants parameter")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "No owner provided with grants parameter"
+                )
 
-            ret_val, grant_dict = self._get_grant_dict(action_result, param.get("grants"), param.get("owner"))
+            ret_val, grant_dict = self._get_grant_dict(
+                action_result, param.get("grants"), param.get("owner")
+            )
 
             if phantom.is_fail(ret_val):
                 return ret_val
 
             ret_val, resp_json = self._make_boto_call(
-                action_result, "put_object_acl", Bucket=param.get("bucket"), Key=param.get("key"), AccessControlPolicy=grant_dict
+                action_result,
+                "put_object_acl",
+                Bucket=param.get("bucket"),
+                Key=param.get("key"),
+                AccessControlPolicy=grant_dict,
             )
 
             if phantom.is_fail(ret_val):
@@ -650,7 +749,9 @@ class AwsS3Connector(BaseConnector):
 
         if is_tags or is_grants:
             return action_result.set_status(phantom.APP_SUCCESS, "Object successfully updated")
-        return action_result.set_status(phantom.APP_ERROR, "Please provide at least one of these parameters: 'tags', 'grants'")
+        return action_result.set_status(
+            phantom.APP_ERROR, "Please provide at least one of these parameters: 'tags', 'grants'"
+        )
 
     def _handle_delete_object(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -659,7 +760,9 @@ class AwsS3Connector(BaseConnector):
         if not self._create_client(action_result, param):
             return action_result.get_status()
 
-        ret_val, resp_json = self._make_boto_call(action_result, "delete_object", Bucket=param.get("bucket"), Key=param.get("key"))
+        ret_val, resp_json = self._make_boto_call(
+            action_result, "delete_object", Bucket=param.get("bucket"), Key=param.get("key")
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
@@ -681,34 +784,51 @@ class AwsS3Connector(BaseConnector):
             _, _, file_info = phantom_rules.vault_info(vault_id=vault_id)
             file_path = next(iter(file_info)).get("path")
             if not file_path:
-                return action_result.set_status(phantom.APP_ERROR, "Could not find given vault ID in vault")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Could not find given vault ID in vault"
+                )
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Could not find given vault ID.Error message from vault: {error_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Could not find given vault ID.Error message from vault: {error_message}",
+            )
 
         upfile = open(file_path, "rb")
-        kwargs = {"Body": upfile, "Bucket": param.get("bucket"), "Key": param.get("key"), "StorageClass": param.get("storage_class")}
+        kwargs = {
+            "Body": upfile,
+            "Bucket": param.get("bucket"),
+            "Key": param.get("key"),
+            "StorageClass": param.get("storage_class"),
+        }
 
         if "metadata" in param:
             try:
                 meta_dict = json.loads(param.get("metadata"))
             except Exception as e:
                 error_message = self._get_error_message_from_exception(e)
-                return action_result.set_status(phantom.APP_ERROR, f"Could not load JSON object from given metadata: {error_message}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Could not load JSON object from given metadata: {error_message}",
+                )
 
             kwargs["Metadata"] = meta_dict
 
         encryption = param.get("encryption")
 
         if "kms_key" in param and encryption != "AWS:KMS":
-            return action_result.set_status(phantom.APP_ERROR, "KMS key has been provided but encryption not set as AWS:KMS")
+            return action_result.set_status(
+                phantom.APP_ERROR, "KMS key has been provided but encryption not set as AWS:KMS"
+            )
 
         if encryption == "AES256":
             kwargs["ServerSideEncryption"] = "AES256"
 
         elif encryption == "AWS:KMS":
             if "kms_key" not in param:
-                return action_result.set_status(phantom.APP_ERROR, "Encryption set to KMS, but no KMS Key has been provided")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Encryption set to KMS, but no KMS Key has been provided"
+                )
             kwargs["ServerSideEncryption"] = "aws:kms"
             kwargs["SSEKMSKeyId"] = param.get("kms_key")
 
@@ -740,7 +860,9 @@ class AwsS3Connector(BaseConnector):
         object_name = param["object_name"]
 
         if client_method != "put_object":
-            return action_result.set_status(phantom.APP_ERROR, "Only put_object presigned URLs are supported")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Only put_object presigned URLs are supported"
+            )
 
         # Optional values should use the .get() function
         method_parameters = param.get("method_parameters", "")
@@ -749,10 +871,14 @@ class AwsS3Connector(BaseConnector):
         try:
             expiration = int(expiration)
         except (TypeError, ValueError):
-            return action_result.set_status(phantom.APP_ERROR, "Expiration must be an integer between 1 and 3600 seconds")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Expiration must be an integer between 1 and 3600 seconds"
+            )
 
         if not 1 <= expiration <= 3600:
-            return action_result.set_status(phantom.APP_ERROR, "Expiration must be an integer between 1 and 3600 seconds")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Expiration must be an integer between 1 and 3600 seconds"
+            )
 
         if not self._create_client(action_result, param):
             return action_result.get_status()
@@ -763,10 +889,14 @@ class AwsS3Connector(BaseConnector):
             try:
                 method_parameters = json.loads(method_parameters)
             except (TypeError, ValueError):
-                return action_result.set_status(phantom.APP_ERROR, "Method parameters must be a JSON object")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Method parameters must be a JSON object"
+                )
 
             if not isinstance(method_parameters, dict):
-                return action_result.set_status(phantom.APP_ERROR, "Method parameters must be a JSON object")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Method parameters must be a JSON object"
+                )
 
             unsupported_parameters = set(method_parameters) - {"ContentType"}
             if unsupported_parameters:
@@ -779,7 +909,11 @@ class AwsS3Connector(BaseConnector):
             method_parameters = required_parameters
 
         ret_val, resp_json = self._make_boto_call(
-            action_result, "generate_presigned_url", ClientMethod=client_method, Params=method_parameters, ExpiresIn=expiration
+            action_result,
+            "generate_presigned_url",
+            ClientMethod=client_method,
+            Params=method_parameters,
+            ExpiresIn=expiration,
         )
 
         if phantom.is_fail(ret_val):
@@ -787,7 +921,9 @@ class AwsS3Connector(BaseConnector):
 
         action_result.add_data({"url": resp_json})
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully Generated Pre-Signed URL")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully Generated Pre-Signed URL"
+        )
 
     def handle_action(self, param):
         ret_val = phantom.APP_SUCCESS
