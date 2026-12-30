@@ -31,7 +31,7 @@ from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 from phantom.vault import Vault
 
-from s3_consts import *
+import s3_consts as consts
 
 
 class RetVal(tuple):
@@ -66,7 +66,7 @@ class AwsS3Connector(BaseConnector):
 
         config = self.get_config()
 
-        self._region = S3_REGION_DICT.get(config["region"])
+        self._region = consts.S3_REGION_DICT.get(config["region"])
         if not self._region:
             return self.set_status(phantom.APP_ERROR, "Specified region is not valid")
 
@@ -87,10 +87,10 @@ class AwsS3Connector(BaseConnector):
 
             return phantom.APP_SUCCESS
 
-        self._access_key = config.get(S3_JSON_ACCESS_KEY)
-        self._secret_key = config.get(S3_JSON_SECRET_KEY)
+        self._access_key = config.get(consts.S3_JSON_ACCESS_KEY)
+        self._secret_key = config.get(consts.S3_JSON_SECRET_KEY)
 
-        boto_config_str = config.get(S3_JSON_BOTO_CONFIG)
+        boto_config_str = config.get(consts.S3_JSON_BOTO_CONFIG)
         if boto_config_str:
             try:
                 self._boto_config = json.loads(boto_config_str)
@@ -98,7 +98,7 @@ class AwsS3Connector(BaseConnector):
                 return self.set_status(phantom.APP_ERROR, f"Invalid boto_config JSON format: {e}")
 
         if not (self._access_key and self._secret_key):
-            return self.set_status(phantom.APP_ERROR, S3_BAD_ASSET_CONFIG_MESSAGE)
+            return self.set_status(phantom.APP_ERROR, consts.S3_BAD_ASSET_CONFIG_MESSAGE)
 
         return phantom.APP_SUCCESS
 
@@ -135,8 +135,8 @@ class AwsS3Connector(BaseConnector):
         :param e: Exception object
         :return: error message
         """
-        error_code = S3_ERROR_CODE_UNAVAILABLE
-        error_message = S3_ERROR_MESSAGE_UNAVAILABLE
+        error_code = consts.S3_ERROR_CODE_UNAVAILABLE
+        error_message = consts.S3_ERROR_MESSAGE_UNAVAILABLE
 
         try:
             if e.args:
@@ -144,21 +144,21 @@ class AwsS3Connector(BaseConnector):
                     error_code = e.args[0]
                     error_message = e.args[1]
                 elif len(e.args) == 1:
-                    error_code = S3_ERROR_CODE_UNAVAILABLE
+                    error_code = consts.S3_ERROR_CODE_UNAVAILABLE
                     error_message = e.args[0]
             else:
-                error_code = S3_ERROR_CODE_UNAVAILABLE
-                error_message = S3_ERROR_MESSAGE_UNAVAILABLE
+                error_code = consts.S3_ERROR_CODE_UNAVAILABLE
+                error_message = consts.S3_ERROR_MESSAGE_UNAVAILABLE
         except:
-            error_code = S3_ERROR_CODE_UNAVAILABLE
-            error_message = S3_ERROR_MESSAGE_UNAVAILABLE
+            error_code = consts.S3_ERROR_CODE_UNAVAILABLE
+            error_message = consts.S3_ERROR_MESSAGE_UNAVAILABLE
 
         try:
             error_message = self._handle_py_ver_compat_for_input_str(error_message)
         except TypeError:
-            error_message = S3_UNICODE_DAMMIT_TYPE_ERROR_MESSAGE
+            error_message = consts.S3_UNICODE_DAMMIT_TYPE_ERROR_MESSAGE
         except:
-            error_message = S3_ERROR_MESSAGE_UNAVAILABLE
+            error_message = consts.S3_ERROR_MESSAGE_UNAVAILABLE
 
         return f"Error Code: {error_code}. Error Message: {error_message}"
 
@@ -167,13 +167,13 @@ class AwsS3Connector(BaseConnector):
             try:
                 if not float(parameter).is_integer():
                     return action_result.set_status(
-                        phantom.APP_ERROR, S3_VALIDATE_INTEGER.format(param=key)
+                        phantom.APP_ERROR, consts.S3_VALIDATE_INTEGER.format(param=key)
                     ), None
 
                 parameter = int(parameter)
             except:
                 return action_result.set_status(
-                    phantom.APP_ERROR, S3_VALIDATE_INTEGER.format(param=key)
+                    phantom.APP_ERROR, consts.S3_VALIDATE_INTEGER.format(param=key)
                 ), None
 
             if parameter < 0:
@@ -183,7 +183,7 @@ class AwsS3Connector(BaseConnector):
                 ), None
             if not allow_zero and parameter == 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, S3_ERROR_INVALID_PARAM.format(param=key)
+                    phantom.APP_ERROR, consts.S3_ERROR_INVALID_PARAM.format(param=key)
                 ), None
 
         return phantom.APP_SUCCESS, parameter
@@ -314,7 +314,7 @@ class AwsS3Connector(BaseConnector):
 
         grants_list = []
         for k, v in six.iteritems(grants):
-            if v not in S3_PERMISSIONS_LIST:
+            if v not in consts.S3_PERMISSIONS_LIST:
                 return RetVal(
                     action_result.set_status(
                         phantom.APP_ERROR, f"Given permission, {v}, is invalid"
@@ -369,7 +369,7 @@ class AwsS3Connector(BaseConnector):
         result_json = {}
         summary = action_result.set_summary({})
 
-        for endpoint in S3_BUCKET_INFO_LIST:
+        for endpoint in consts.S3_BUCKET_INFO_LIST:
             found = True
 
             ret_val, resp_json = self._make_boto_call(
@@ -377,7 +377,7 @@ class AwsS3Connector(BaseConnector):
             )
 
             if phantom.is_fail(ret_val):
-                if S3_BAD_BUCKET_MESSAGE in action_result.get_message():
+                if consts.S3_BAD_BUCKET_MESSAGE in action_result.get_message():
                     return ret_val
                 else:
                     resp_json = {"Message": action_result.get_message()}
@@ -394,7 +394,7 @@ class AwsS3Connector(BaseConnector):
             result_json[endpoint.replace("_", "")] = resp_json
             summary[f"{endpoint.lower()}_found"] = found
 
-        len_bucket_info = len(S3_BUCKET_INFO_LIST)
+        len_bucket_info = len(consts.S3_BUCKET_INFO_LIST)
         for _, value in result_json.items():
             if "Message" in value:
                 len_bucket_info = len_bucket_info - 1
@@ -413,7 +413,7 @@ class AwsS3Connector(BaseConnector):
         if not self._create_client(action_result, param):
             return action_result.get_status()
 
-        location = {"LocationConstraint": S3_REGION_DICT[self.get_config()["region"]]}
+        location = {"LocationConstraint": consts.S3_REGION_DICT[self.get_config()["region"]]}
 
         ret_val, resp_json = self._make_boto_call(
             action_result,
@@ -554,7 +554,7 @@ class AwsS3Connector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         limit = param.get("limit", 1000)
-        ret_val, limit = self._validate_integer(action_result, limit, S3_LIMIT)
+        ret_val, limit = self._validate_integer(action_result, limit, consts.S3_LIMIT)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -567,7 +567,7 @@ class AwsS3Connector(BaseConnector):
 
         num_objects = 0
         result_list = []
-        bucket_limit = S3_BUCKET_LIMIT
+        bucket_limit = consts.S3_BUCKET_LIMIT
 
         while True:
             if limit < bucket_limit:
