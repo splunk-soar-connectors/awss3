@@ -570,10 +570,7 @@ class AwsS3Connector(BaseConnector):
         bucket_limit = consts.S3_BUCKET_LIMIT
 
         while True:
-            if limit < bucket_limit:
-                current_limit = limit
-            else:
-                current_limit = bucket_limit
+            current_limit = limit if limit < bucket_limit else bucket_limit
 
             if nextContinuationToken:
                 ret_val, resp_json = self._make_boto_call(
