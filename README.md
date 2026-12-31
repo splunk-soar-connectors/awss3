@@ -1,7 +1,7 @@
 # AWS S3
 
 Publisher: Splunk <br>
-Connector Version: 3.0.0 <br>
+Connector Version: 3.0.1 <br>
 Product Vendor: AWS <br>
 Product Name: S3 <br>
 Minimum Product Version: 7.0.0
