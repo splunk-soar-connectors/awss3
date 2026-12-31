@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 3.0.0 <br>
 Product Vendor: AWS <br>
 Product Name: S3 <br>
-Minimum Product Version: 5.1.0
+Minimum Product Version: 7.0.0
 
 This app integrates with AWS S3 to perform investigative actions
 
