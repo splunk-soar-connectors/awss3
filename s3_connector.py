@@ -1,4 +1,4 @@
-# File: s3_connector.py
+# This source file is s3_connector.py.
 #
 # Copyright (c) 2018-2026 Splunk Inc.
 #
