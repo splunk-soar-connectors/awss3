@@ -56,7 +56,7 @@ class AwsS3Connector(BaseConnector):
         # Fetching the Python major version
         try:
             self._python_version = int(sys.version_info[0])
-        except:
+        except BaseException:
             return self.set_status(
                 phantom.APP_ERROR,
                 "Error occurred while fetching the Phantom server's Python major version",
@@ -123,7 +123,7 @@ class AwsS3Connector(BaseConnector):
         try:
             if input_str and (self._python_version == 2 or always_encode):
                 input_str = UnicodeDammit(input_str).unicode_markup.encode("utf-8")
-        except:
+        except BaseException:
             self.debug_print(
                 "Error occurred while handling python 2to3 compatibility for the input string"
             )
@@ -149,7 +149,7 @@ class AwsS3Connector(BaseConnector):
             else:
                 error_code = consts.S3_ERROR_CODE_UNAVAILABLE
                 error_message = consts.S3_ERROR_MESSAGE_UNAVAILABLE
-        except:
+        except BaseException:
             error_code = consts.S3_ERROR_CODE_UNAVAILABLE
             error_message = consts.S3_ERROR_MESSAGE_UNAVAILABLE
 
@@ -157,7 +157,7 @@ class AwsS3Connector(BaseConnector):
             error_message = self._handle_py_ver_compat_for_input_str(error_message)
         except TypeError:
             error_message = consts.S3_UNICODE_DAMMIT_TYPE_ERROR_MESSAGE
-        except:
+        except BaseException:
             error_message = consts.S3_ERROR_MESSAGE_UNAVAILABLE
 
         return f"Error Code: {error_code}. Error Message: {error_message}"
@@ -171,7 +171,7 @@ class AwsS3Connector(BaseConnector):
                     ), None
 
                 parameter = int(parameter)
-            except:
+            except BaseException:
                 return action_result.set_status(
                     phantom.APP_ERROR, consts.S3_VALIDATE_INTEGER.format(param=key)
                 ), None
@@ -241,7 +241,7 @@ class AwsS3Connector(BaseConnector):
         try:
             json.dumps(cur_obj)
             return cur_obj
-        except:
+        except BaseException:
             pass
 
         if isinstance(cur_obj, dict):
@@ -644,7 +644,7 @@ class AwsS3Connector(BaseConnector):
 
             try:
                 file_data = resp_json.pop("Body").read()
-            except:
+            except BaseException:
                 return action_result.set_status(
                     phantom.APP_ERROR, "Could not retrieve object body from boto response"
                 )
